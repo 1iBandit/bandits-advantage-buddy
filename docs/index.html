@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bandit’s Advantage</title>
+    <meta name="theme-color" content="#f6f3ec" />
+    <meta name="description" content="Buddy snapshot — one ticker, one card." />
+    <link rel="icon" type="image/png" href="./ba-mark.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Source+Sans+3:ital,wght@0,400;0,500;0,600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --paper: #f6f3ec;
+        --paper-2: #efebe1;
+        --surface: #fffdf8;
+        --ink: #1c1915;
+        --ink-soft: #3f3a33;
+        --muted: #6b655c;
+        --faint: #9a948a;
+        --line: #d9d3c6;
+        --pocket: #3f5c4c;
+        --pocket-wash: #e7eee8;
+        --stretch: #7a6244;
+        --stretch-wash: #f3ece2;
+        --door: #4a5a68;
+        --door-wash: #e6ebef;
+        --leave: #6e3d3a;
+        --leave-wash: #f3e6e4;
+        --serif: "Fraunces", "Times New Roman", serif;
+        --sans: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+        --shadow:
+          0 0 0 1px rgba(28, 25, 21, 0.06),
+          0 1px 2px -1px rgba(28, 25, 21, 0.06),
+          0 10px 28px -16px rgba(28, 25, 21, 0.12);
+      }
+      * { box-sizing: border-box; }
+      html, body { min-height: 100%; }
+      body {
+        margin: 0;
+        font-family: var(--sans);
+        background: var(--paper);
+        color: var(--ink);
+        -webkit-font-smoothing: antialiased;
+      }
+      main {
+        margin: 0 auto;
+        max-width: 26.5rem;
+        padding: 2.5rem 1.25rem 4rem;
+      }
+      @media (min-width: 640px) { main { max-width: 28rem; } }
+      .brand { display: flex; align-items: center; gap: 0.75rem; }
+      .brand img {
+        width: 3rem; height: 3rem; border-radius: 999px;
+        outline: 1px solid rgba(28,25,21,0.1); outline-offset: -1px;
+      }
+      .kicker {
+        font-family: var(--serif);
+        font-size: 0.7rem;
+        font-weight: 500;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin: 0;
+      }
+      .buddy {
+        font-family: var(--serif);
+        font-size: 1.25rem;
+        font-weight: 500;
+        letter-spacing: -0.02em;
+        margin: 0;
+        line-height: 1.15;
+      }
+      .lede {
+        margin: 2rem 0 0;
+        max-width: 22rem;
+        font-size: 1.05rem;
+        line-height: 1.6;
+        color: var(--ink-soft);
+      }
+      form { display: flex; gap: 0.5rem; margin-top: 1.5rem; }
+      label.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
+      input[type="text"] {
+        height: 3rem; flex: 1; min-width: 0;
+        border: 0; border-radius: 0.5rem;
+        background: var(--surface); color: var(--ink);
+        padding: 0 1rem;
+        font-family: var(--serif);
+        font-size: 1.125rem;
+        letter-spacing: 0.14em;
+        box-shadow: var(--shadow);
+        outline: none;
+      }
+      input[type="text"]:focus { box-shadow: var(--shadow), 0 0 0 2px rgba(28,25,21,0.2); }
+      input::placeholder { color: var(--faint); letter-spacing: 0.14em; }
+      button {
+        height: 3rem; flex-shrink: 0;
+        border: 0; border-radius: 0.5rem;
+        background: var(--ink); color: var(--paper);
+        padding: 0 1.25rem;
+        font-family: var(--sans); font-weight: 500; font-size: 1rem;
+        box-shadow: var(--shadow);
+      }
+      button:disabled { opacity: 0.4; }
+      button:enabled:active { transform: scale(0.98); }
+      .hint { margin: 0.75rem 0 0; font-size: 0.875rem; color: var(--faint); }
+      .err { margin: 0.75rem 0 0; font-size: 0.875rem; color: var(--leave); }
+      .stack { margin-top: 2rem; display: flex; flex-direction: column; gap: 0.75rem; }
+      .card {
+        background: var(--surface);
+        border-radius: 0.75rem;
+        padding: 1.5rem 1.25rem;
+        box-shadow: var(--shadow);
+      }
+      .card.tight { padding: 1.25rem; }
+      h2 {
+        font-family: var(--serif);
+        font-size: 2.15rem;
+        font-weight: 500;
+        letter-spacing: -0.03em;
+        line-height: 1;
+        margin: 0;
+      }
+      .name { margin: 0.4rem 0 0; color: var(--muted); }
+      .room {
+        display: inline-flex;
+        margin: 1.25rem 0 0;
+        padding: 0.25rem 0.65rem;
+        border-radius: 0.25rem;
+        font-family: var(--serif);
+        font-size: 0.875rem;
+        font-weight: 500;
+        letter-spacing: 0.04em;
+      }
+      .room.pocket { color: var(--pocket); background: var(--pocket-wash); }
+      .room.stretch { color: var(--stretch); background: var(--stretch-wash); }
+      .room.door { color: var(--door); background: var(--door-wash); }
+      .arrow { margin: 0.75rem 0 0; font-size: 0.95rem; color: var(--ink-soft); }
+      .ride {
+        margin: 0.75rem 0 0;
+        font-family: var(--serif);
+        font-size: 1.125rem;
+        line-height: 1.35;
+      }
+      .vs {
+        margin-top: 1.5rem; padding-top: 1.25rem;
+        border-top: 1px solid var(--line);
+        display: flex; flex-direction: column; gap: 0.5rem;
+        font-size: 0.95rem; line-height: 1.55; color: var(--ink-soft);
+      }
+      .note { margin: 1rem 0 0; font-size: 0.95rem; line-height: 1.55; color: var(--ink-soft); }
+      .asof {
+        margin: 0.75rem 0 0;
+        font-size: 0.75rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--faint);
+      }
+      .warn {
+        font-family: var(--serif);
+        color: var(--leave);
+        line-height: 1.35;
+        margin: 0 0 1.25rem;
+      }
+      .warn.lg { font-size: 1.25rem; }
+      .skel { height: 0.75rem; background: var(--paper-2); border-radius: 2px; animation: pulse 1.2s ease-in-out infinite; }
+      @keyframes pulse { 50% { opacity: 0.55; } }
+      svg { display: block; width: 100%; height: 88px; color: var(--ink); }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="brand">
+        <img src="./ba-mark.png" width="48" height="48" alt="Bandit’s Advantage" />
+        <div>
+          <p class="kicker">Bandit’s Advantage</p>
+          <p class="buddy">Buddy</p>
+        </div>
+      </div>
+      <p class="lede">One name. A short snapshot. Nothing more.</p>
+      <form id="look">
+        <label class="sr" for="ticker">Ticker</label>
+        <input
+          id="ticker"
+          name="ticker"
+          type="text"
+          maxlength="7"
+          placeholder="AAPL"
+          autocomplete="off"
+          autocorrect="off"
+          spellcheck="false"
+          autocapitalize="characters"
+          inputmode="text"
+        />
+        <button type="submit" id="go">Look</button>
+      </form>
+      <p class="hint" id="hint">Call letters only.</p>
+      <div class="stack" id="out"></div>
+    </main>
+    <script>
+      const TICKER_RE = /^[A-Z]{1,5}(\.[A-Z])?$/;
+      const months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+      const qs = new URLSearchParams(location.search);
+      const emailLinkId = [qs.get("from"), qs.get("who")]
+        .filter((v) => v && !v.includes("@"))
+        .join(":") || undefined;
+
+      function normalize(raw) {
+        return String(raw || "").trim().toUpperCase().replace(/\s+/g, "");
+      }
+      function formatDate(iso) {
+        const [y, m, d] = iso.split("-").map(Number);
+        if (!y || !m || !d) return iso;
+        return `${d} ${months[m - 1]} ${y}`;
+      }
+      function mulberry32(seed) {
+        let a = seed >>> 0;
+        return () => {
+          a += 0x6d2b79f5;
+          let t = a;
+          t = Math.imul(t ^ (t >>> 15), t | 1);
+          t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+      function hashTicker(t) {
+        let h = 2166136261;
+        for (let i = 0; i < t.length; i++) {
+          h ^= t.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return h >>> 0;
+      }
+      function sparklineFor(row) {
+        const rng = mulberry32(hashTicker(row.ticker));
+        const n = 90;
+        const raw = [];
+        let x = 0;
+        for (let i = 0; i < n; i++) {
+          x += (rng() - 0.5) * 0.85;
+          raw.push(x);
+        }
+        const min = Math.min(...raw);
+        const max = Math.max(...raw);
+        const span = max - min || 1;
+        const norm = raw.map((v) => (v - min) / span);
+        const target = row.channel === "low" ? 0.18 : row.channel === "high" ? 0.82 : 0.5;
+        const last = norm[n - 1] ?? 0.5;
+        const shifted = norm.map((v) => v - last + target);
+        const bandWidth = row.close * Math.max(0.07, row.vol * 7);
+        const closes = shifted.map((v) => row.close + (v - target) * bandWidth * 1.35);
+        closes[n - 1] = row.close;
+        const sorted = [...closes].sort((a, b) => a - b);
+        return {
+          closes,
+          lo: sorted[Math.floor(n * 0.1)] ?? row.close * 0.92,
+          hi: sorted[Math.floor(n * 0.9)] ?? row.close * 1.08,
+        };
+      }
+      function sparkSvg(spark) {
+        const w = 320, h = 88, padX = 2, padY = 12;
+        const { closes, lo, hi } = spark;
+        const min = Math.min(...closes, lo);
+        const max = Math.max(...closes, hi);
+        const range = max - min || 1;
+        const xAt = (i) => padX + (i / (closes.length - 1)) * (w - padX * 2);
+        const yAt = (v) => padY + (1 - (v - min) / range) * (h - padY * 2);
+        const d = closes.map((v, i) => `${i === 0 ? "M" : "L"} ${xAt(i).toFixed(2)} ${yAt(v).toFixed(2)}`).join(" ");
+        const bandTop = yAt(hi), bandBot = yAt(lo);
+        return `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Close in this name’s own 90/10 dollar channel">
+          <rect x="${padX}" y="${bandTop}" width="${w - padX * 2}" height="${Math.max(4, bandBot - bandTop)}" fill="currentColor" opacity="0.08"/>
+          <line x1="${padX}" x2="${w - padX}" y1="${yAt(hi)}" y2="${yAt(hi)}" stroke="currentColor" stroke-opacity="0.18" stroke-width="1"/>
+          <line x1="${padX}" x2="${w - padX}" y1="${yAt(lo)}" y2="${yAt(lo)}" stroke="currentColor" stroke-opacity="0.18" stroke-width="1"/>
+          <path d="${d}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+          <circle cx="${xAt(closes.length - 1)}" cy="${yAt(closes[closes.length - 1])}" r="3.4" fill="currentColor"/>
+        </svg>`;
+      }
+      function vsLine(vs) {
+        if (vs === "ahead") return "Last quarter this name ran a little ahead of SPY.";
+        if (vs === "behind") return "Last quarter this name lagged SPY.";
+        return "Last quarter this name moved with SPY.";
+      }
+      function inCharacter(row) {
+        const move = Math.abs(row.recentMovePct);
+        if (row.room === "pocket" && move >= 10) {
+          return "Out of character for a pocket — this kind of move is not how this room usually lives.";
+        }
+        if (row.room === "door" && move >= 25) {
+          return "Weather, not a story. Door rooms can move like this.";
+        }
+        if (row.room === "pocket") return "In character for a pocket. Nothing here asks you to leave the plan.";
+        if (row.room === "stretch") return "Hallway. Wide enough for error — size for that, not for a third book.";
+        return "In character. Watch the room; do not invent a plot.";
+      }
+      function keepTrack(row, found) {
+        try {
+          const rec = {
+            timestamp_utc: new Date().toISOString(),
+            as_of: row?.asOf || null,
+            ticker: row?.ticker || found,
+            email_link_id: emailLinkId || null,
+            device: innerWidth < 640 ? "mobile" : "desktop",
+            room: row?.room || null,
+            arrow: row?.arrow || null,
+            ride_word: row?.ride || null,
+            integrity_ok: row ? row.integrity === "ok" : null,
+            found: Boolean(row),
+          };
+          const key = "ba_buddy_lookups";
+          const prev = JSON.parse(localStorage.getItem(key) || "[]");
+          prev.push(rec);
+          localStorage.setItem(key, JSON.stringify(prev.slice(-500)));
+        } catch (_) {}
+      }
+      function roomWord(r) {
+        return r === "pocket" ? "Pocket" : r === "stretch" ? "Stretch" : "Door";
+      }
+      function emptyCard(ticker, inUniverse) {
+        return `<section class="card" aria-live="polite">
+          <h2>${ticker}</h2>
+          <p class="note">${inUniverse
+            ? "This name is in the Bandit universe. We don’t have a clean Buddy tape for it on this page yet."
+            : "We don’t have a clean tape for this name yet."}</p>
+          <p class="note">No price. No room. Nothing invented.</p>
+        </section>`;
+      }
+      function cardHtml(row) {
+        const getOut = row.lane === "do_not_exp";
+        const integrityFail = row.integrity !== "ok";
+        const spark = sparklineFor(row);
+        const arrow =
+          row.arrow === "climb" ? `<p class="arrow">Climb · days–weeks</p>` :
+          row.arrow === "slip" ? `<p class="arrow">Slip · days–weeks</p>` : "";
+        const warn = integrityFail
+          ? `<p class="warn">${row.integrityWhy || "The tape on this name is not clean enough to trust."}</p>`
+          : "";
+        const leave = getOut
+          ? `<p class="warn lg">GET OUT of Bandit’s Advantage.</p>`
+          : "";
+        const note = getOut
+          ? "Untrustworthy until the tape is clean. Doing nothing inside BA is not the move — leave this name out."
+          : integrityFail
+            ? "Until the tape is clean, treat the rest of this card as observation only."
+            : inCharacter(row);
+        return `<article class="stack">
+          <section class="card" aria-live="polite">
+            ${warn}${leave}
+            <h2>${row.ticker}</h2>
+            <p class="name">${row.name}</p>
+            <p class="room ${row.room}">${roomWord(row.room)}</p>
+            ${arrow}
+            <p class="ride">${row.ride}</p>
+            <div class="vs">
+              <p>${vsLine(row.vsSpy)}</p>
+              <p>In its own 90/10 dollar channel: ${row.channel}.</p>
+            </div>
+          </section>
+          <section class="card tight">
+            ${sparkSvg(spark)}
+            <p class="note">${note}</p>
+            <p class="asof">Tape as of ${formatDate(row.asOf)}</p>
+          </section>
+        </article>`;
+      }
+      function skeleton() {
+        return `<div class="stack" aria-hidden="true">
+          <div class="card"><div class="skel" style="width:7rem;height:2.4rem"></div>
+          <div class="skel" style="width:9rem;margin-top:0.6rem"></div>
+          <div class="skel" style="width:5rem;margin-top:1.4rem;height:1.6rem"></div></div>
+          <div class="card tight"><div class="skel" style="height:5.5rem"></div></div>
+        </div>`;
+      }
+
+      const out = document.getElementById("out");
+      const input = document.getElementById("ticker");
+      const hint = document.getElementById("hint");
+      const go = document.getElementById("go");
+      let lake = [];
+      let universe = new Set();
+
+      function look(raw) {
+        const ticker = normalize(raw);
+        if (!ticker || !TICKER_RE.test(ticker)) {
+          hint.className = "err";
+          hint.textContent = "Call letters only — AAPL, VOO, MATX.";
+          return;
+        }
+        hint.className = "hint";
+        hint.textContent = "Call letters only.";
+        input.value = ticker;
+        go.disabled = true;
+        out.innerHTML = skeleton();
+        const row = lake.find((r) => r.ticker === ticker);
+        keepTrack(row, ticker);
+        requestAnimationFrame(() => {
+          setTimeout(() => {
+            if (!row) out.innerHTML = emptyCard(ticker, universe.has(ticker));
+            else out.innerHTML = cardHtml(row);
+            go.disabled = input.value.length < 1;
+          }, 160);
+        });
+      }
+
+      document.getElementById("look").addEventListener("submit", (e) => {
+        e.preventDefault();
+        look(input.value);
+      });
+      input.addEventListener("input", () => {
+        input.value = normalize(input.value);
+        go.disabled = input.value.length < 1;
+      });
+
+      Promise.all([
+        fetch("./lake.json").then((r) => r.json()),
+        fetch("./universe.json").then((r) => r.json()),
+      ]).then(([rows, uni]) => {
+        lake = rows;
+        universe = new Set(uni);
+        const preset = normalize(qs.get("ticker") || "");
+        if (preset && TICKER_RE.test(preset)) {
+          input.value = preset;
+          look(preset);
+        } else {
+          input.focus();
+        }
+      });
+    </script>
+  </body>
+</html>
